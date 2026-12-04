@@ -20,6 +20,7 @@
 | Innovation Lab | Intelligent tea processing, AI (artificial intelligence), smart tea ware and consumer experience | Planned |
 | Community | Open tea tasting, citizen science and cross-cultural exchange | Planned |
 | Contribute | How developers, consumers, researchers and tea farmers can join, via GitHub | Planned |
+| Taster Program | Tea producers provide samples; tasters share honest notes in public. See [Take Part](participate.html) | Gathering ideas |
 
 ### First Research Directions
 
@@ -53,6 +54,7 @@ Open Tea Bridge is currently maintained by its founder. When the project has a s
 | 创新实验室 | 茶叶加工智能化、人工智能、智能茶具与消费体验 | 规划中 |
 | 社区 | 开放品鉴、公众科学、跨文化交流 | 规划中 |
 | 参与贡献 | 程序员、消费者、研究者、茶农如何通过 GitHub 加入 | 规划中 |
+| 品鉴员计划 | 茶企提供茶样，品鉴员公开分享真实感受。详见[参与](participate.html)页 | 征集意见中 |
 
 ### 首批研究方向
 

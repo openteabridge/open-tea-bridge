@@ -139,3 +139,7 @@ th { background: var(--green-soft); font-weight: 600; }
 .talk-note { font-size: .92rem; color: #666; }
 .talk-start a { display: inline-block; margin: .3rem 0 .2rem; padding: .55rem 1rem; background: var(--green); color: #fff; border-radius: 999px; text-decoration: none; font-weight: 600; }
 .talk-start a:hover { background: var(--green-dark); }
+.talk-strip { background: var(--green-soft); border-bottom: 1px solid rgba(63,107,78,.2); font-size: .95rem; }
+.talk-strip .wrap { padding-top: .5rem; padding-bottom: .5rem; }
+.talk-strip a { color: var(--green-dark); font-weight: 600; text-decoration: none; }
+.talk-strip a:hover { text-decoration: underline; }

@@ -311,7 +311,46 @@ def guestbook_body():
     items = parse_guestbook()
     wall = "\n".join(render_message(i) for i in items) if items else \
         '<p class="notice">%s</p>' % bi("No messages yet — be the first!", "还没有留言，欢迎做第一个留言的人！")
-    return intro + form + '<h2>%s</h2>' % bi("Messages", "留言") + wall
+    talk = '<p class="talk-note">%s</p>' % bi(
+        'Want a longer conversation? Join <a href="%s" target="_blank" rel="noopener">Tea Talk</a>: '
+        'iced or hot, bitter or sweet, and more.' % TALK_URL,
+        '想聊得更深入？欢迎来<a href="%s" target="_blank" rel="noopener">茶话</a>讨论区：冰着喝还是热着喝、苦还是甜……' % TALK_URL)
+    return intro + talk + form + '<h2>%s</h2>' % bi("Messages", "留言") + wall
+
+
+# ---------------------------------------------------------------- tea talk
+
+# Open questions in the "Tea Talk 茶话" category of GitHub Discussions.
+# (discussion number, emoji, English hook, Chinese hook)
+TEA_TALK = [
+    (7, "🧊☕", "Iced or hot? How do you drink your tea?", "茶，冰着喝还是热着喝？"),
+    (8, "😖➡️😋", "Is bitterness a flaw, or the point?", "茶的苦，是缺点还是灵魂？"),
+    (9, "🍯🍋", "Sugar, milk, ice, lemon: what goes in your cup?", "加糖、加奶、加冰：你的茶里放什么？"),
+    (10, "🔄", "The crossover challenge: try the other side for one cup", "换个喝法挑战：喝一杯“对面”的茶"),
+    (11, "🍃", "One leaf, many teas: green, black and white from the same plant", "一片叶子，六种茶"),
+    (12, "🌱", "Same tea, different cultivar: can you taste the difference?", "同一种茶，不同品种，味道差多少？"),
+]
+TALK_URL = REPO_URL + "/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D"
+
+
+def tea_talk_section():
+    cards = "".join(
+        '<a class="talk-card" href="%s/discussions/%d" target="_blank" rel="noopener">'
+        '<span class="talk-emoji">%s</span><span class="talk-q">%s</span></a>'
+        % (REPO_URL, n, emoji, bi(html.escape(en), html.escape(zh)))
+        for n, emoji, en, zh in TEA_TALK)
+    intro = two("<p>There is no right way to drink tea. Pick a question, share how you drink it, "
+                "and read how people on the other side of the Pacific do it.</p>",
+                "<p>喝茶没有标准答案。挑一个话题，说说你的喝法，也看看太平洋另一边的人怎么喝。</p>")
+    note = two('<p class="talk-note">Conversations happen on GitHub Discussions (a free GitHub account is needed to reply). '
+               'You can also leave a note on the <a href="guestbook.html">Guestbook</a>.</p>',
+               '<p class="talk-note">讨论在 GitHub 的讨论区进行（回复需要一个免费的 GitHub 账号）。'
+               '%s</p>' % ('打不开 GitHub 的朋友，欢迎在作者公众号的文章下留言，精选内容会整理到这里。' if MIRROR
+                           else '也可以直接在<a href="guestbook.html">留言墙</a>留言。'))
+    return ('<section class="tea-talk"><h2>%s</h2>%s<div class="talk-grid">%s</div>%s'
+            '<p><a class="more" href="%s" target="_blank" rel="noopener">%s</a></p></section>'
+            % (bi("Tea Talk: join the conversation", "茶话：一起聊聊"), intro, cards, note, TALK_URL,
+               bi("All Tea Talk topics →", "查看全部茶话 →")))
 
 
 # ---------------------------------------------------------------- layout
@@ -421,7 +460,7 @@ def build():
         bi("Latest from the Journal", "最新研究日志"),
         "\n".join(render_entry(e) for e in entries[:3]),
         bi("All journal entries →", "查看全部日志 →"))
-    home_body = hero + values + upcoming_html + latest
+    home_body = hero + tea_talk_section() + values + upcoming_html + latest
     pages = {"index.html": ("Open Tea Bridge", "茶桥", home_body)}
 
     pages["journal.html"] = ("Research Journal", "研究日志",

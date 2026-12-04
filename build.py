@@ -331,6 +331,11 @@ TEA_TALK = [
     (12, "🌱", "Same tea, different cultivar: can you taste the difference?", "同一种茶，不同品种，味道差多少？"),
     (13, "🫖", "Tea and health: what does the science really say?", "茶与健康：科学到底怎么说？"),
     (14, "😴", "Sensitive to caffeine? Share your tea tricks", "怕喝茶睡不着？分享你的小窍门"),
+    (15, "⏳", "One minute, one hour, one month, a lifetime: what does tea mean to you?", "一分钟、一小时、一个月、一辈子：茶对你意味着什么？"),
+    (16, "🍵", "Matcha mania: why is everyone drinking it?", "抹茶为什么在全世界这么火？"),
+    (17, "🧃", "Loose leaf, tea bag, bottle or powder: how do you take your tea?", "散茶、茶包、瓶装、粉末：你以什么形式喝茶？"),
+    (18, "🫖", "One mug all day, a clay pot, or a gaiwan? How do you brew?", "一个杯子泡一天、紫砂壶、还是盖碗？"),
+    (19, "💧", "Which water do you brew with? Does altitude change your tea?", "你用什么水泡茶？海拔会影响泡茶吗？"),
 ]
 TALK_URL = REPO_URL + "/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D"
 

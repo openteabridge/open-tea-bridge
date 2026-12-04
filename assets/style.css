@@ -95,7 +95,7 @@ th { background: var(--green-soft); font-weight: 600; }
 .footer-inner p { margin: 0; }
 
 /* mobile */
-@media (max-width: 960px) {
+@media (max-width: 1060px) {
   body { font-size: 16px; }
   .header-inner { gap: 12px; }
   .menu-toggle { display: inline-block; margin-left: auto; }

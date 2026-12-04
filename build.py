@@ -332,8 +332,10 @@ def page(filename, title_en, title_zh, body):
         for href, en, zh in NAV
         if not (MIRROR and href == "guestbook.html")
     )
+    # The mainland-China mirror opens in Chinese; the main site opens in English.
+    html_tag = '<html lang="zh-CN" data-lang="zh">' if MIRROR else '<html lang="en" data-lang="en">'
     return """<!DOCTYPE html>
-<html lang="en" data-lang="en">
+{html_tag}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -365,7 +367,7 @@ def page(filename, title_en, title_zh, body):
 </body>
 </html>
 """.format(
-        title=html.escape(title_en), h1=bi(title_en, title_zh), body=body, nav=nav,
+        title=html.escape(title_en), h1=bi(title_en, title_zh), body=body, nav=nav, html_tag=html_tag,
         email=EMAIL, repo=REPO_URL,
         slogan=bi("Rooted in China. Open to the World. Growing Together.", "植根中国，开放世界，共同成长。"),
         license=bi('Content licensed <a href="%s/blob/main/LICENSE" target="_blank" rel="noopener">CC BY 4.0</a>' % REPO_URL,

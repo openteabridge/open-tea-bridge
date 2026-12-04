@@ -329,6 +329,8 @@ TEA_TALK = [
     (10, "🔄", "The crossover challenge: try the other side for one cup", "换个喝法挑战：喝一杯“对面”的茶"),
     (11, "🍃", "One leaf, many teas: green, black and white from the same plant", "一片叶子，六种茶"),
     (12, "🌱", "Same tea, different cultivar: can you taste the difference?", "同一种茶，不同品种，味道差多少？"),
+    (13, "🫖", "Tea and health: what does the science really say?", "茶与健康：科学到底怎么说？"),
+    (14, "😴", "Sensitive to caffeine? Share your tea tricks", "怕喝茶睡不着？分享你的小窍门"),
 ]
 TALK_URL = REPO_URL + "/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D"
 

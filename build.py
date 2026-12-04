@@ -16,6 +16,14 @@ DIST = os.path.join(ROOT, "dist")
 REPO_URL = "https://github.com/openteabridge/open-tea-bridge"
 EMAIL = "hello@openteabridge.org"
 
+# Guestbook settings. Leave TURNSTILE_SITEKEY empty until the service is deployed:
+# the page then shows the wall and a "coming soon" note instead of the form.
+GUESTBOOK_API = "https://api.openteabridge.org/api/guestbook"
+TURNSTILE_SITEKEY = "0x4AAAAAAGf-0dIkosymcpPa"
+
+# Set OTB_MIRROR=1 to build the mainland-China mirror: static content only, no guestbook.
+MIRROR = os.environ.get("OTB_MIRROR") == "1"
+
 
 # ---------------------------------------------------------------- markdown
 
@@ -185,6 +193,127 @@ def bi(en, zh):
     return '<span class="lang-en">%s</span><span class="lang-zh">%s</span>' % (en, zh)
 
 
+
+# ---------------------------------------------------------------- guestbook
+
+def parse_guestbook():
+    folder = os.path.join(CONTENT, "guestbook")
+    if not os.path.isdir(folder):
+        return []
+    items = []
+    for name in sorted(os.listdir(folder)):
+        if not re.match(r"^\d{4}-\d{2}\.md$", name):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            text = f.read()
+        for block in re.split(r"\n---\n", text):
+            m = re.search(r"^### (.+)$", block, re.M)
+            if not m:
+                continue
+            item = {"head": m.group(1).strip(), "meta": "", "parts": {}}
+            current = None
+            for chunk in re.split(r"\n\s*\n", block[m.end():].strip()):
+                c = chunk.strip()
+                lm = re.match(r"^\*\*(原文|译文|发起人回复|回复译文)｜[^*]+:\*\*\s*(中文|英文)", c)
+                if lm:
+                    current = lm.group(1)
+                    item["parts"][current] = {"lang": "zh" if lm.group(2) == "中文" else "en", "text": ""}
+                elif c.startswith("**类型") or c.startswith("**饮茶") or c.startswith("**来源"):
+                    item["meta"] = c
+                elif current:
+                    p = item["parts"][current]
+                    p["text"] = (p["text"] + "\n\n" + c).strip()
+            items.append(item)
+    items.sort(key=lambda i: i["head"].split(" · ")[1] if " · " in i["head"] else "", reverse=True)
+    return items
+
+
+def render_bilingual_text(original, translation):
+    """Show the original in its own language; in the other language show the translation."""
+    if not original:
+        return ""
+    o_lang = original["lang"]
+    t_lang = "zh" if o_lang == "en" else "en"
+    html_o = md(original["text"])
+    if translation and translation["text"]:
+        note = {"en": "Original (Chinese)", "zh": "原文（英文）"}[t_lang]
+        return ('<div class="lang-%s">%s</div><div class="lang-%s">%s<details><summary>%s</summary>%s</details></div>'
+                % (o_lang, html_o, t_lang, md(translation["text"]), note, html_o))
+    return html_o
+
+
+def render_message(item):
+    parts = item["parts"]
+    meta_html = ""
+    if item["meta"]:
+        bits = []
+        for seg in item["meta"].split(" · "):
+            v = re.sub(r"^\*\*[^*]+\*\*\s*", "", seg.strip())
+            zh, _, en = v.partition("｜")
+            bits.append(bi(html.escape(en or zh), html.escape(zh)))
+        meta_html = '<p class="meta">%s</p>' % " · ".join(bits)
+    body = render_bilingual_text(parts.get("原文"), parts.get("译文"))
+    reply = ""
+    if parts.get("发起人回复"):
+        reply = ('<div class="reply"><p class="reply-label">%s</p>%s</div>'
+                 % (bi("Founder's reply", "发起人回复"),
+                    render_bilingual_text(parts.get("发起人回复"), parts.get("回复译文"))))
+    return ('<article class="entry message"><p class="date">%s</p>%s%s%s</article>'
+            % (html.escape(item["head"]), meta_html, body, reply))
+
+
+GUESTBOOK_FORM = """
+<form class="guestbook-form" id="gb-form" onsubmit="return otbSubmitGuestbook(event)" data-api="{api}">
+  <label>{l_nick} <span class="req">*</span><input name="nickname" maxlength="20" required></label>
+  <label>{l_msg} <span class="req">*</span><textarea name="message" maxlength="500" rows="5" required></textarea></label>
+  <div class="form-row">
+    <label>{l_type}<select name="type"><option value="">—</option>
+      <option value="website">{o_site}</option><option value="question">{o_q}</option>
+      <option value="tasting">{o_taste}</option><option value="other">{o_other}</option></select></label>
+    <label>{l_freq}<select name="frequency"><option value="">—</option>
+      <option value="often">{o_often}</option><option value="sometimes">{o_some}</option><option value="new">{o_new}</option></select></label>
+  </div>
+  <label>{l_region}<input name="region" maxlength="40"></label>
+  <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="cf-turnstile" data-sitekey="{sitekey}"></div>
+  <p class="notice">{notice}</p>
+  <button type="submit">{l_send}</button>
+  <p class="form-status" id="gb-status" aria-live="polite"></p>
+</form>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+"""
+
+
+def guestbook_body():
+    if TURNSTILE_SITEKEY:
+        form = GUESTBOOK_FORM.format(
+            api=GUESTBOOK_API, sitekey=TURNSTILE_SITEKEY,
+            l_nick=bi("Nickname — anything you like", "昵称（随便起）"),
+            l_msg=bi("Your message", "留言"),
+            l_type=bi("Type (optional)", "留言类型（选填）"),
+            l_freq=bi("How often do you drink tea? (optional)", "你平时喝茶吗？（选填）"),
+            l_region=bi("Where are you from? (optional, city or country)", "来自哪里（选填，写到城市或国家即可）"),
+            o_site="About the site / 对网站的看法", o_q="A question about tea / 关于茶的问题",
+            o_taste="Tasting notes / 品饮感受", o_other="Other / 其他",
+            o_often="Often / 经常喝", o_some="Sometimes / 偶尔喝", o_new="Just starting / 刚开始接触",
+            notice=bi("After review, your message may be shown on this website and in the Open Tea Bridge GitHub repository, "
+                      "shared under CC BY 4.0. Please do not include phone numbers, addresses or other personal information. "
+                      "To have a message removed, write to %s." % EMAIL,
+                      "留言经审核后会公开展示在本网站和茶桥的 GitHub 仓库中，并以 CC BY 4.0（知识共享署名 4.0）许可共享。"
+                      "请不要填写电话、地址等个人信息。如需删除你的留言，请写信给 %s。" % EMAIL),
+            l_send=bi("Send", "提交留言"),
+        )
+    else:
+        form = '<p class="notice">%s</p>' % bi("The message form is coming soon.", "留言功能即将开放。")
+    intro = two("<p>Leave a note for Open Tea Bridge — what you think of the site, a question about tea, or how a tea tasted to you. "
+                "Every message is read and reviewed before it appears here.</p>",
+                "<p>欢迎给茶桥留言：对网站的看法、关于茶的问题，或者一杯茶给你的感受。每条留言都会经过阅读和审核后再显示在这里。</p>")
+    items = parse_guestbook()
+    wall = "\n".join(render_message(i) for i in items) if items else \
+        '<p class="notice">%s</p>' % bi("No messages yet — be the first!", "还没有留言，欢迎做第一个留言的人！")
+    return intro + form + '<h2>%s</h2>' % bi("Messages", "留言") + wall
+
+
 # ---------------------------------------------------------------- layout
 
 NAV = [
@@ -192,6 +321,7 @@ NAV = [
     ("journal.html", "Research Journal", "研究日志"),
     ("markets.html", "Global Markets", "全球市场"),
     ("roadmap.html", "Roadmap", "路线图"),
+    ("guestbook.html", "Guestbook", "留言墙"),
     ("about.html", "About", "关于"),
 ]
 
@@ -200,6 +330,7 @@ def page(filename, title_en, title_zh, body):
     nav = "".join(
         '<a href="%s"%s>%s</a>' % (href, ' class="active"' if href == filename else "", bi(en, zh))
         for href, en, zh in NAV
+        if not (MIRROR and href == "guestbook.html")
     )
     return """<!DOCTYPE html>
 <html lang="en" data-lang="en">
@@ -302,6 +433,8 @@ def build():
 
     pages["roadmap.html"] = ("Roadmap", "路线图", two(md(roadmap["en"]), md(roadmap["zh"])))
     pages["about.html"] = ("About", "关于", two(md(about["en"]), md(about["zh"])))
+    if not MIRROR:
+        pages["guestbook.html"] = ("Guestbook", "留言墙", guestbook_body())
 
     for fn, (en, zh, body) in pages.items():
         with open(os.path.join(DIST, fn), "w", encoding="utf-8") as f:

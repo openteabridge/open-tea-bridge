@@ -137,3 +137,5 @@ th { background: var(--green-soft); font-weight: 600; }
 .talk-emoji { font-size: 1.4rem; line-height: 1.2; flex: none; }
 .talk-q { font-weight: 600; color: var(--green-dark); line-height: 1.4; }
 .talk-note { font-size: .92rem; color: #666; }
+.talk-start a { display: inline-block; margin: .3rem 0 .2rem; padding: .55rem 1rem; background: var(--green); color: #fff; border-radius: 999px; text-decoration: none; font-weight: 600; }
+.talk-start a:hover { background: var(--green-dark); }

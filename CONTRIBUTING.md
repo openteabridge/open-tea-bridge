@@ -4,6 +4,8 @@ Thank you for your interest! Open Tea Bridge is maintained by its founder for no
 
 感谢你的关注！茶桥目前由发起人维护，每一份贡献都会人工审阅。
 
+**What do you get for taking part? 参与能得到什么？** See / 请看 [openteabridge.org/participate.html](https://openteabridge.org/participate.html)
+
 ---
 
 ## English

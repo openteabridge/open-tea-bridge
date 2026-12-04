@@ -5,6 +5,24 @@
 
 🌐 Website｜网站: [openteabridge.org](https://openteabridge.org)
 
+## 💬 Start here: join Tea Talk｜从这里开始：来茶话聊聊
+
+**New to tea? You don't need to know anything.** Pick a question and tell us how *you* drink tea. Reply in English or Chinese.
+**第一次来？不需要懂茶。** 挑一个话题，说说你自己怎么喝茶，中文英文都可以。
+
+👋 **[New to tea? Start here: it can be as simple as one mug｜从这里开始：喝茶可以很简单](https://github.com/openteabridge/open-tea-bridge/discussions/20)**
+
+| | Topic｜话题 |
+|---|---|
+| 🤖 | [Should AI brew your tea? Tea machines, sensors and parameters｜AI 该不该帮你泡茶？](https://github.com/openteabridge/open-tea-bridge/discussions/21) |
+| 🔄 | [The crossover challenge: try the other side for one cup｜换个喝法挑战](https://github.com/openteabridge/open-tea-bridge/discussions/10) |
+| 🧊☕ | [Iced or hot? How do you drink your tea?｜茶，冰着喝还是热着喝？](https://github.com/openteabridge/open-tea-bridge/discussions/7) |
+| 😖➡️😋 | [Is bitterness a flaw, or the point?｜茶的苦，是缺点还是灵魂？](https://github.com/openteabridge/open-tea-bridge/discussions/8) |
+| 🫖 | [Tea and health: what does the science really say?｜茶与健康：科学到底怎么说？](https://github.com/openteabridge/open-tea-bridge/discussions/13) |
+| 🍵 | [Matcha mania: why is everyone drinking it?｜抹茶为什么这么火？](https://github.com/openteabridge/open-tea-bridge/discussions/16) |
+
+➡️ **[All Tea Talk topics｜全部茶话](https://github.com/openteabridge/open-tea-bridge/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D)** · Developers: help design an open brewing-profile format in [#22](../../issues/22)｜开发者：来 [#22](../../issues/22) 一起设计开放的冲泡参数格式
+
 ---
 
 ## English
@@ -26,6 +44,7 @@ The website [openteabridge.org](https://openteabridge.org) is built from these f
 
 ### How to take part
 
+- **Join a conversation** — the easiest way in: reply to any [Tea Talk](https://github.com/openteabridge/open-tea-bridge/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D) topic.
 - **Ask a question or share an idea** — open an [Issue](../../issues). Questions from tea drinkers are especially welcome: *"What is the difference between white tea and green tea?"* is a perfect first Issue.
 - **Spot a mistake** — open an Issue and tell us what is wrong and where.
 - **Contribute content** — see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -55,6 +74,7 @@ Text content in this repository is licensed under [CC BY 4.0](LICENSE) (Creative
 
 ### 如何参与
 
+- **参与讨论**：最简单的参与方式，在任意一个[茶话](https://github.com/openteabridge/open-tea-bridge/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D)话题下回复即可。
 - **提问或分享想法**：提交一个 [Issue（议题）](../../issues)。特别欢迎饮茶人的提问，比如"白茶和绿茶有什么区别？"就是一个很好的 Issue。
 - **指出错误**：提交 Issue，告诉我们哪里错了。
 - **贡献内容**：请看 [CONTRIBUTING.md（贡献指南）](CONTRIBUTING.md)。

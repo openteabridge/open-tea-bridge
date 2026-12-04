@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use material from Open Tea Bridge, please cite it as below. 如引用茶桥的内容，请按以下格式注明出处。"
+title: "Open Tea Bridge (茶桥): open research on Chinese tea and the US market"
+type: dataset
+authors:
+  - family-names: Xiao
+    given-names: Chaohu
+    alias: Tiger
+abstract: "Open Tea Bridge is an open, bilingual (English/Chinese) research and community project on Chinese tea and how it meets tea drinkers in the United States and beyond: research notes, market and regulatory study notes, and public discussions."
+license: CC-BY-4.0
+url: "https://openteabridge.org"
+repository-code: "https://github.com/openteabridge/open-tea-bridge"
+version: "0.1"
+date-released: "2026-12-04"
+keywords:
+  - tea
+  - Chinese tea
+  - tea industry
+  - open research
+  - bilingual

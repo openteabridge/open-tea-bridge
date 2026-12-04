@@ -372,10 +372,11 @@ def tea_talk_section():
                 "and read how people on the other side of the Pacific do it.</p>",
                 "<p>喝茶没有标准答案。挑一个话题，说说你的喝法，也看看太平洋另一边的人怎么喝。</p>")
     return ('<section class="tea-talk"><h2>%s</h2>%s%s<div class="talk-grid">%s</div>%s'
-            '<p><a class="more" href="talk.html">%s</a></p></section>'
+            '<p><a class="more" href="talk.html">%s</a> · <a class="more" href="participate.html">%s</a></p></section>'
             % (bi("Tea Talk: join the conversation", "茶话：一起聊聊"), intro, talk_start_here(),
                talk_cards(FEATURED), talk_note(),
-               bi("All %d Tea Talk topics →" % len(TEA_TALK), "查看全部 %d 个茶话 →" % len(TEA_TALK))))
+               bi("All %d Tea Talk topics →" % len(TEA_TALK), "查看全部 %d 个茶话 →" % len(TEA_TALK)),
+               bi("What do you get for taking part? →", "参与能得到什么？→")))
 
 
 def tea_talk_page():
@@ -400,8 +401,9 @@ def talk_strip(filename):
 NAV = [
     ("index.html", "Home", "首页"),
     ("talk.html", "💬 Tea Talk", "💬 茶话"),
-    ("journal.html", "Research Journal", "研究日志"),
-    ("markets.html", "Global Markets", "全球市场"),
+    ("participate.html", "Take Part", "参与"),
+    ("journal.html", "Journal", "研究日志"),
+    ("markets.html", "Markets", "全球市场"),
     ("roadmap.html", "Roadmap", "路线图"),
     ("guestbook.html", "Guestbook", "留言墙"),
     ("about.html", "About", "关于"),
@@ -517,6 +519,11 @@ def build():
                              intro + "\n".join(render_entry(e) for e in markets))
 
     pages["talk.html"] = ("Tea Talk", "茶话", tea_talk_page())
+    participate = split_languages(read("participate.md"))
+    participate_html = two(md(participate["en"]), md(participate["zh"]))
+    if MIRROR:  # the mirror has no guestbook page; point to the main site instead
+        participate_html = participate_html.replace('href="guestbook.html"', 'href="https://openteabridge.org/guestbook.html"')
+    pages["participate.html"] = ("Take Part", "参与茶桥", participate_html)
     pages["roadmap.html"] = ("Roadmap", "路线图", two(md(roadmap["en"]), md(roadmap["zh"])))
     pages["about.html"] = ("About", "关于", two(md(about["en"]), md(about["zh"])))
     if not MIRROR:

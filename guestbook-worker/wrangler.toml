@@ -1,0 +1,22 @@
+name = "otb-guestbook"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Served at https://api.openteabridge.org
+routes = [{ pattern = "api.openteabridge.org", custom_domain = true }]
+
+[vars]
+# ADMIN_EMAIL is set privately in the Cloudflare dashboard (not committed here).
+ALLOWED_ORIGINS = "https://openteabridge.org,https://www.openteabridge.org,https://openteabridge.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "otb-guestbook"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[ai]
+binding = "AI"
+
+# Secrets / private variables (set in the dashboard or with `wrangler secret put`):
+#   TURNSTILE_SECRET
+#   ADMIN_EMAIL

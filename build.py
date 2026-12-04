@@ -386,12 +386,21 @@ def tea_talk_page():
             % (TALK_URL, bi("Open Tea Talk on GitHub →", "去 GitHub 上的茶话讨论区 →")))
 
 
+def talk_strip(filename):
+    """A thin invitation to Tea Talk shown under the header on every other page."""
+    if filename in ("index.html", "talk.html"):
+        return ""
+    return ('<div class="talk-strip"><div class="wrap"><a href="talk.html">%s</a></div></div>'
+            % bi("💬 Tea Talk: iced or hot, bitter or sweet? Tell us how you drink tea →",
+                 "💬 茶话：冰着喝还是热着喝？苦还是甜？来说说你怎么喝茶 →"))
+
+
 # ---------------------------------------------------------------- layout
 
 NAV = [
     ("index.html", "Home", "首页"),
+    ("talk.html", "💬 Tea Talk", "💬 茶话"),
     ("journal.html", "Research Journal", "研究日志"),
-    ("talk.html", "Tea Talk", "茶话"),
     ("markets.html", "Global Markets", "全球市场"),
     ("roadmap.html", "Roadmap", "路线图"),
     ("guestbook.html", "Guestbook", "留言墙"),
@@ -426,6 +435,7 @@ def page(filename, title_en, title_zh, body):
     <button class="lang-toggle" onclick="otbToggleLang()"><span class="lang-en">中文</span><span class="lang-zh">English</span></button>
   </div>
 </header>
+{strip}
 <main class="wrap">
 <h1 class="page-title">{h1}</h1>
 {body}
@@ -440,7 +450,7 @@ def page(filename, title_en, title_zh, body):
 </body>
 </html>
 """.format(
-        title=html.escape(title_en), h1=bi(title_en, title_zh), body=body, nav=nav, html_tag=html_tag,
+        title=html.escape(title_en), h1=bi(title_en, title_zh), body=body, nav=nav, html_tag=html_tag, strip=talk_strip(filename),
         email=EMAIL, repo=REPO_URL,
         slogan=bi("Rooted in China. Open to the World. Growing Together.", "植根中国，开放世界，共同成长。"),
         license=bi('Content licensed <a href="%s/blob/main/LICENSE" target="_blank" rel="noopener">CC BY 4.0</a>' % REPO_URL,
@@ -494,7 +504,7 @@ def build():
         bi("Latest from the Journal", "最新研究日志"),
         "\n".join(render_entry(e) for e in entries[:3]),
         bi("All journal entries →", "查看全部日志 →"))
-    home_body = hero + tea_talk_section() + values + upcoming_html + latest
+    home_body = tea_talk_section() + hero + values + upcoming_html + latest
     pages = {"index.html": ("Open Tea Bridge", "茶桥", home_body)}
 
     pages["journal.html"] = ("Research Journal", "研究日志",

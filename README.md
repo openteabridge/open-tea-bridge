@@ -23,6 +23,8 @@
 
 ➡️ **[All Tea Talk topics｜全部茶话](https://github.com/openteabridge/open-tea-bridge/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D)** · Developers: help design an open brewing-profile format in [#22](../../issues/22)｜开发者：来 [#22](../../issues/22) 一起设计开放的冲泡参数格式
 
+🎁 **[What do you get for taking part?｜参与能得到什么？](https://openteabridge.org/participate.html)** Credit, real answers, first invitations to tastings, and a say in what we do next. 署名致谢、认真回复、品茶活动优先邀请，还能一起决定下一步做什么。
+
 ---
 
 ## English

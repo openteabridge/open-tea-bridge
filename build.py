@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Build the Open Tea Bridge website from content/*.md into dist/.
+
+No dependencies beyond the Python standard library.
+Usage: python3 build.py
+"""
+import html
+import os
+import re
+import shutil
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+CONTENT = os.path.join(ROOT, "content")
+ASSETS = os.path.join(ROOT, "assets")
+DIST = os.path.join(ROOT, "dist")
+REPO_URL = "https://github.com/openteabridge/open-tea-bridge"
+EMAIL = "hello@openteabridge.org"
+
+
+# ---------------------------------------------------------------- markdown
+
+def inline(text):
+    """Convert inline markdown (code, bold, italic, links) to HTML."""
+    text = html.escape(text, quote=False)
+    codes = []
+
+    def keep_code(m):
+        codes.append("<code>" + m.group(1) + "</code>")
+        return "\x00%d\x00" % (len(codes) - 1)
+
+    text = re.sub(r"`([^`]+)`", keep_code, text)
+
+    def link(m):
+        label, url = m.group(1), m.group(2)
+        if "｜" in label:
+            a, _, b = label.partition("｜")
+            label = '<span class="lang-en">%s</span><span class="lang-zh">%s</span>' % (a.strip(), b.strip())
+        url = url.replace('"', "%22")
+        if url.startswith("http"):
+            return '<a href="%s" target="_blank" rel="noopener">%s</a>' % (url, label)
+        return '<a href="%s">%s</a>' % (url, label)
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", text)
+    text = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], text)
+    return text
+
+
+def md(source):
+    """Convert a small, safe subset of markdown to HTML."""
+    lines = source.split("\n")
+    out, para, i = [], [], 0
+
+    def flush():
+        if para:
+            out.append("<p>" + "<br>".join(inline(p) for p in para) + "</p>")
+            para.clear()
+
+    while i < len(lines):
+        line = lines[i].rstrip()
+        s = line.strip()
+        if not s:
+            flush(); i += 1; continue
+        if s == "---":
+            flush(); out.append("<hr>"); i += 1; continue
+        m = re.match(r"^(#{1,6})\s+(.*)$", s)
+        if m:
+            flush()
+            n = len(m.group(1))
+            out.append("<h%d>%s</h%d>" % (n, inline(m.group(2)), n))
+            i += 1; continue
+        if s.startswith(">"):
+            flush()
+            quote = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                quote.append(lines[i].strip()[1:].strip()); i += 1
+            out.append("<blockquote>" + "<br>".join(inline(q) for q in quote) + "</blockquote>")
+            continue
+        if s.startswith("|"):
+            flush()
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(lines[i].strip()); i += 1
+            cells = lambda r: [c.strip() for c in r.strip("|").split("|")]
+            head = cells(rows[0])
+            body = [cells(r) for r in rows[2:]] if len(rows) > 1 else []
+            t = ["<div class=\"table\"><table><thead><tr>"]
+            t += ["<th>%s</th>" % inline(c) for c in head]
+            t.append("</tr></thead><tbody>")
+            for r in body:
+                t.append("<tr>" + "".join("<td>%s</td>" % inline(c) for c in r) + "</tr>")
+            t.append("</tbody></table></div>")
+            out.append("".join(t))
+            continue
+        if re.match(r"^[-*]\s+", s) or re.match(r"^\d+\.\s+", s):
+            flush()
+            ordered = bool(re.match(r"^\d+\.\s+", s))
+            items = []
+            while i < len(lines):
+                t = lines[i].strip()
+                m2 = re.match(r"^(?:[-*]|\d+\.)\s+(.*)$", t)
+                if not m2:
+                    break
+                items.append("<li>%s</li>" % inline(m2.group(1))); i += 1
+            tag = "ol" if ordered else "ul"
+            out.append("<%s>%s</%s>" % (tag, "".join(items), tag))
+            continue
+        para.append(s); i += 1
+    flush()
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------- content
+
+def read(name):
+    with open(os.path.join(CONTENT, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def split_languages(text):
+    """Return {'en': ..., 'zh': ...} from a file with '## English' / '## 中文' sections."""
+    en = re.search(r"^## English\s*$(.*?)(?=^## 中文\s*$|\Z)", text, re.M | re.S)
+    zh = re.search(r"^## 中文\s*$(.*)", text, re.M | re.S)
+    clean = lambda s: re.sub(r"\n---\s*$", "", s.strip()).strip()
+    return {"en": clean(en.group(1)) if en else "", "zh": clean(zh.group(1)) if zh else ""}
+
+
+def sections(text):
+    """Split markdown into {heading: body} by '### ' headings (in order)."""
+    parts = re.split(r"^### (.+)$", text, flags=re.M)
+    return [(parts[k].strip(), parts[k + 1].strip()) for k in range(1, len(parts) - 1, 2)]
+
+
+def parse_journal(text):
+    entries, upcoming = [], ""
+    for block in re.split(r"\n---\n", text):
+        block = block.strip()
+        m = re.search(r"^## (.+)$", block, re.M)
+        if not m:
+            continue
+        title = m.group(1).strip()
+        body = block[m.end():].strip()
+        if title.lower().startswith("upcoming"):
+            upcoming = body
+            continue
+        topic = re.search(r"\*\*Topic｜主题:\*\*\s*([^·\n]+)", body)
+        entries.append({
+            "title": title,
+            "topic": topic.group(1).strip() if topic else "",
+            "body": body,
+        })
+    return entries, upcoming
+
+
+def render_entry(e):
+    parts = []
+    for para in re.split(r"\n\s*\n", e["body"]):
+        p = para.strip()
+        if not p:
+            continue
+        if p.startswith("**Topic"):
+            tm = re.search(r"主题:\*\*\s*([^·\n]+)", p)
+            lm = re.search(r"语言:\*\*\s*(.+)$", p)
+            t_en, _, t_zh = (tm.group(1).strip() if tm else "").partition("｜")
+            lang = lm.group(1).strip() if lm else ""
+            en_l = {"中文": " · Article in Chinese"}.get(lang, "")
+            zh_l = {"EN": " · 英文"}.get(lang, "")
+            parts.append('<p class="meta"><span class="lang-en">%s%s</span><span class="lang-zh">%s%s</span></p>'
+                         % (html.escape(t_en.strip()), en_l, html.escape((t_zh or t_en).strip()), zh_l))
+        elif p.startswith("**EN**"):
+            parts.append('<div class="lang-en">%s</div>' % md(re.sub(r"^\*\*EN\*\*\s*—\s*", "", p)))
+        elif p.startswith("**中文**"):
+            parts.append('<div class="lang-zh">%s</div>' % md(re.sub(r"^\*\*中文\*\*\s*—\s*", "", p)))
+        else:
+            parts.append('<p class="links">%s</p>' % inline(p))
+    date, _, rest = e["title"].partition(" · ")
+    en_t, _, zh_t = rest.partition("｜")
+    head = ('<p class="date">%s</p><h3><span class="lang-en">%s</span><span class="lang-zh">%s</span></h3>'
+            % (html.escape(date), inline(en_t), inline(zh_t or en_t)))
+    return '<article class="entry">%s%s</article>' % (head, "\n".join(parts))
+
+
+def bi(en, zh):
+    return '<span class="lang-en">%s</span><span class="lang-zh">%s</span>' % (en, zh)
+
+
+# ---------------------------------------------------------------- layout
+
+NAV = [
+    ("index.html", "Home", "首页"),
+    ("journal.html", "Research Journal", "研究日志"),
+    ("markets.html", "Global Markets", "全球市场"),
+    ("roadmap.html", "Roadmap", "路线图"),
+    ("about.html", "About", "关于"),
+]
+
+
+def page(filename, title_en, title_zh, body):
+    nav = "".join(
+        '<a href="%s"%s>%s</a>' % (href, ' class="active"' if href == filename else "", bi(en, zh))
+        for href, en, zh in NAV
+    )
+    return """<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · Open Tea Bridge 茶桥</title>
+<meta name="description" content="Open Tea Bridge (茶桥): an open research and community project rooted in Chinese tea culture, tea science and the tea industry.">
+<link rel="stylesheet" href="style.css">
+<script>try{{var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('otb-lang');if(l==='zh'||l==='en'){{document.documentElement.dataset.lang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';}}}}catch(e){{}}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html"><span class="leaf">❦</span> Open Tea Bridge <span class="brand-zh">茶桥</span></a>
+    <button class="menu-toggle" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+    <nav class="site-nav">{nav}</nav>
+    <button class="lang-toggle" onclick="otbToggleLang()"><span class="lang-en">中文</span><span class="lang-zh">English</span></button>
+  </div>
+</header>
+<main class="wrap">
+<h1 class="page-title">{h1}</h1>
+{body}
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Open Tea Bridge · 茶桥</strong><br>{slogan}</p>
+    <p><a href="mailto:{email}">{email}</a> · <a href="{repo}" target="_blank" rel="noopener">GitHub</a> · {license}</p>
+  </div>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
+""".format(
+        title=html.escape(title_en), h1=bi(title_en, title_zh), body=body, nav=nav,
+        email=EMAIL, repo=REPO_URL,
+        slogan=bi("Rooted in China. Open to the World. Growing Together.", "植根中国，开放世界，共同成长。"),
+        license=bi('Content licensed <a href="%s/blob/main/LICENSE" target="_blank" rel="noopener">CC BY 4.0</a>' % REPO_URL,
+                   '内容采用 <a href="%s/blob/main/LICENSE" target="_blank" rel="noopener">CC BY 4.0</a> 许可' % REPO_URL),
+    )
+
+
+def two(en_html, zh_html):
+    return '<div class="lang-en">%s</div><div class="lang-zh">%s</div>' % (en_html, zh_html)
+
+
+# ---------------------------------------------------------------- pages
+
+def build():
+    if os.path.exists(DIST):
+        shutil.rmtree(DIST)
+    os.makedirs(DIST)
+    for f in os.listdir(ASSETS):
+        shutil.copy(os.path.join(ASSETS, f), DIST)
+
+    about = split_languages(read("about.md"))
+    roadmap = split_languages(read("roadmap.md"))
+    entries, upcoming = parse_journal(read("journal.md"))
+
+    about_sec = {lang: sections(about[lang]) for lang in ("en", "zh")}
+    get = lambda lang, i: about_sec[lang][i][1] if len(about_sec[lang]) > i else ""
+
+    upcoming_html = ""
+    if upcoming:
+        items = []
+        for line in upcoming.splitlines():
+            line = line.strip().lstrip("-").strip()
+            if not line:
+                continue
+            m = re.match(r"^(\*\*[^*]+\*\*)\s*—\s*(.*)$", line)
+            date, rest = (m.group(1), m.group(2)) if m else ("", line)
+            en, _, zh = rest.partition("｜")
+            prefix = date + " — " if date else ""
+            items.append("<li>%s</li>" % bi(inline(prefix + en.strip()), inline(prefix + (zh.strip() or en.strip()))))
+        upcoming_html = ('<section class="upcoming"><h2>%s</h2><ul>%s</ul></section>'
+                         % (bi("Upcoming", "即将进行"), "".join(items)))
+
+    # Home
+    strip_slogan = lambda t: re.sub(r"^\*\*[^\n]+\*\*\s*\n", "", t.strip())
+    hero = ('<section class="hero"><p class="slogan">%s</p>%s</section>'
+            % (bi("Rooted in China. Open to the World. Growing Together.", "植根中国，开放世界，共同成长。"),
+               two(md(strip_slogan(get("en", 0))), md(strip_slogan(get("zh", 0))))))
+    values = '<section class="values"><h2>%s</h2>%s</section>' % (
+        bi("Our Values", "我们的价值观"), two(md(get("en", 1)), md(get("zh", 1))))
+    latest = '<section><h2>%s</h2>%s<p><a class="more" href="journal.html">%s</a></p></section>' % (
+        bi("Latest from the Journal", "最新研究日志"),
+        "\n".join(render_entry(e) for e in entries[:3]),
+        bi("All journal entries →", "查看全部日志 →"))
+    home_body = hero + values + upcoming_html + latest
+    pages = {"index.html": ("Open Tea Bridge", "茶桥", home_body)}
+
+    pages["journal.html"] = ("Research Journal", "研究日志",
+                             "\n".join(render_entry(e) for e in entries) + upcoming_html)
+
+    markets = [e for e in entries if "Global Markets" in e["topic"]]
+    intro = two("<p>Articles and study notes on the U.S. and global tea markets. Most articles are in Chinese.</p>",
+                "<p>关于美国和全球茶叶市场的文章与学习笔记。</p>")
+    pages["markets.html"] = ("Global Markets", "全球市场",
+                             intro + "\n".join(render_entry(e) for e in markets))
+
+    pages["roadmap.html"] = ("Roadmap", "路线图", two(md(roadmap["en"]), md(roadmap["zh"])))
+    pages["about.html"] = ("About", "关于", two(md(about["en"]), md(about["zh"])))
+
+    for fn, (en, zh, body) in pages.items():
+        with open(os.path.join(DIST, fn), "w", encoding="utf-8") as f:
+            f.write(page(fn, en, zh, body))
+    print("Built %d pages into %s" % (len(pages), DIST))
+
+
+if __name__ == "__main__":
+    build()

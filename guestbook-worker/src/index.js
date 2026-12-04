@@ -4,7 +4,8 @@
  * Public:
  *   POST /api/guestbook            submit a message (goes to "pending")
  *
- * Admin (protect /admin* with Cloudflare Access; checked again here):
+ * Admin: API calls need the private ADMIN_KEY (header x-admin-key), or a
+ * Cloudflare Access login whose e-mail is listed in ADMIN_EMAIL.
  *   GET  /admin                    review page
  *   GET  /admin/api/messages?status=pending|approved|rejected
  *   POST /admin/api/translate      {text, from, to} -> AI draft translation
@@ -14,7 +15,7 @@
  *
  * Bindings (wrangler.toml): DB (D1), AI (Workers AI)
  * Variables: ADMIN_EMAIL, ALLOWED_ORIGINS (comma separated)
- * Secrets:   TURNSTILE_SECRET
+ * Secrets:   TURNSTILE_SECRET, ADMIN_KEY
  *
  * Privacy: no IP address, e-mail or other identifier is stored.
  */
@@ -29,12 +30,12 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/guestbook") return await submit(request, env);
-      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
-        const who = adminEmail(request, env);
-        if (!who) return new Response("Forbidden", { status: 403 });
-        if (url.pathname === "/admin" || url.pathname === "/admin/") {
-          return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
-        }
+      if (url.pathname === "/admin" || url.pathname === "/admin/") {
+        // The page itself holds no data; every data call below is checked.
+        return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
+      }
+      if (url.pathname.startsWith("/admin/")) {
+        if (!(await isAdmin(request, env))) return json({ ok: false, error: "forbidden" }, 403);
         return await admin(request, env, url);
       }
       return new Response("Not found", { status: 404 });
@@ -107,6 +108,21 @@ function clean(v, max, multiline = false) {
 }
 
 // ------------------------------------------------------------------ admin
+
+async function isAdmin(request, env) {
+  if (adminEmail(request, env)) return true;
+  const key = request.headers.get("x-admin-key") || "";
+  if (!env.ADMIN_KEY || key.length < 16) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(key)),
+    crypto.subtle.digest("SHA-256", enc.encode(env.ADMIN_KEY)),
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
 
 function adminEmail(request, env) {
   // Set by Cloudflare Access only when the request passed the Access login.
@@ -242,14 +258,18 @@ pre{white-space:pre-wrap;background:#fff;border:1px solid #ddd8cb;padding:12px}
 <h1>留言审核</h1>
 <p class="hint">规则：与茶、与本项目无关的内容不予公开；留言中的电话、地址等个人信息请替换为“[已删除个人信息]”；其他内容一字不改。</p>
 <div class="tabs"><button onclick="load('pending')">待审核</button><button onclick="load('approved')">已通过</button><button onclick="load('rejected')">未通过</button>
-<button onclick="exportMonth()">导出本月 Markdown</button></div>
+<button onclick="exportMonth()">导出本月 Markdown</button><button onclick="logout()">退出</button></div>
 <div id="list"></div>
 <script>
+let KEY='';try{KEY=localStorage.getItem('otb-admin-key')||'';}catch(e){}
+function askKey(){KEY=(prompt('请输入管理密钥 Admin key')||'').trim();try{localStorage.setItem('otb-admin-key',KEY);}catch(e){}}
+async function api(path,opts={}){opts.headers=Object.assign({'x-admin-key':KEY},opts.headers||{});let r=await fetch(path,opts);if(r.status===403){askKey();opts.headers['x-admin-key']=KEY;r=await fetch(path,opts);}if(r.status===403){document.getElementById('list').innerHTML='<p class="hint">密钥不正确。</p>';throw new Error('forbidden');}return r;}
+function logout(){try{localStorage.removeItem('otb-admin-key');}catch(e){}KEY='';document.getElementById('list').innerHTML='<p class="hint">已退出。</p>';}
 const TYPE={website:'对网站的看法',question:'关于茶的问题',tasting:'品饮感受',other:'其他'};
 const FREQ={often:'经常喝',sometimes:'偶尔喝',new:'刚开始接触'};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load(status){
-  const r=await fetch('/admin/api/messages?status='+status).then(r=>r.json());
+  const r=await api('/admin/api/messages?status='+status).then(r=>r.json());
   const box=document.getElementById('list');
   box.innerHTML='<p class="hint">'+r.messages.length+' 条</p>';
   for(const m of r.messages){
@@ -266,11 +286,11 @@ async function load(status){
       const t=b.dataset.t, src=t==='translation'?val('message'):val('reply');
       const from=t==='translation'?m.lang:'zh', to=t==='translation'?other:'en';
       b.textContent='翻译中…';
-      const r=await fetch('/admin/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:src,from,to})}).then(r=>r.json());
+      const r=await api('/admin/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:src,from,to})}).then(r=>r.json());
       d.querySelector('[data-f='+t+']').value=r.text||'';b.textContent='AI 生成草稿';
     });
     d.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{
-      await fetch('/admin/api/update',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id,status:b.dataset.s,message:val('message'),translation:val('translation'),reply:val('reply'),reply_translation:val('reply_translation')})});
+      await api('/admin/api/update',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id,status:b.dataset.s,message:val('message'),translation:val('translation'),reply:val('reply'),reply_translation:val('reply_translation')})});
       d.style.opacity=.4;d.querySelector('.row').innerHTML='<span class="hint">已保存：'+b.textContent+'</span>';
     });
     box.appendChild(d);
@@ -279,7 +299,7 @@ async function load(status){
 async function exportMonth(){
   const month=prompt('导出哪个月？（格式 2026-12）',new Date().toISOString().slice(0,7));
   if(!month)return;
-  const t=await fetch('/admin/api/export?month='+encodeURIComponent(month)).then(r=>r.text());
+  const t=await api('/admin/api/export?month='+encodeURIComponent(month)).then(r=>r.text());
   document.getElementById('list').innerHTML='<p class="hint">复制下面的内容，保存到仓库 content/guestbook/'+esc(month)+'.md</p><pre>'+esc(t)+'</pre>';
 }
 load('pending');

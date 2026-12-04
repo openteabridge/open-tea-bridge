@@ -336,28 +336,54 @@ TEA_TALK = [
     (17, "🧃", "Loose leaf, tea bag, bottle or powder: how do you take your tea?", "散茶、茶包、瓶装、粉末：你以什么形式喝茶？"),
     (18, "🫖", "One mug all day, a clay pot, or a gaiwan? How do you brew?", "一个杯子泡一天、紫砂壶、还是盖碗？"),
     (19, "💧", "Which water do you brew with? Does altitude change your tea?", "你用什么水泡茶？海拔会影响泡茶吗？"),
+    (21, "🤖", "Should AI brew your tea? Tea machines, sensors and parameters", "AI 该不该帮你泡茶？泡茶机、传感器和参数"),
 ]
 TALK_URL = REPO_URL + "/discussions/categories/tea-talk-%E8%8C%B6%E8%AF%9D"
+START_HERE = 20                       # "New to tea? Start here" discussion
+FEATURED = [21, 10, 7, 8, 13, 16]     # shown on the home page; the rest live on talk.html
 
 
-def tea_talk_section():
-    cards = "".join(
+def talk_cards(numbers=None):
+    return "".join(
         '<a class="talk-card" href="%s/discussions/%d" target="_blank" rel="noopener">'
         '<span class="talk-emoji">%s</span><span class="talk-q">%s</span></a>'
         % (REPO_URL, n, emoji, bi(html.escape(en), html.escape(zh)))
-        for n, emoji, en, zh in TEA_TALK)
-    intro = two("<p>There is no right way to drink tea. Pick a question, share how you drink it, "
-                "and read how people on the other side of the Pacific do it.</p>",
-                "<p>喝茶没有标准答案。挑一个话题，说说你的喝法，也看看太平洋另一边的人怎么喝。</p>")
-    note = two('<p class="talk-note">Conversations happen on GitHub Discussions (a free GitHub account is needed to reply). '
+        for n, emoji, en, zh in (TEA_TALK if numbers is None else
+                                 sorted((t for t in TEA_TALK if t[0] in numbers), key=lambda t: numbers.index(t[0]))))
+
+
+def talk_start_here():
+    return ('<p class="talk-start"><a href="%s/discussions/%d" target="_blank" rel="noopener">%s</a></p>'
+            % (REPO_URL, START_HERE,
+               bi("👋 New to tea? Start here: it can be as simple as one mug →",
+                  "👋 第一次来？从这里开始：喝茶可以很简单 →")))
+
+
+def talk_note():
+    return two('<p class="talk-note">Conversations happen on GitHub Discussions (a free GitHub account is needed to reply). '
                'You can also leave a note on the <a href="guestbook.html">Guestbook</a>.</p>',
                '<p class="talk-note">讨论在 GitHub 的讨论区进行（回复需要一个免费的 GitHub 账号）。'
                '%s</p>' % ('打不开 GitHub 的朋友，欢迎在作者公众号的文章下留言，精选内容会整理到这里。' if MIRROR
                            else '也可以直接在<a href="guestbook.html">留言墙</a>留言。'))
-    return ('<section class="tea-talk"><h2>%s</h2>%s<div class="talk-grid">%s</div>%s'
-            '<p><a class="more" href="%s" target="_blank" rel="noopener">%s</a></p></section>'
-            % (bi("Tea Talk: join the conversation", "茶话：一起聊聊"), intro, cards, note, TALK_URL,
-               bi("All Tea Talk topics →", "查看全部茶话 →")))
+
+
+def tea_talk_section():
+    intro = two("<p>There is no right way to drink tea. Pick a question, share how you drink it, "
+                "and read how people on the other side of the Pacific do it.</p>",
+                "<p>喝茶没有标准答案。挑一个话题，说说你的喝法，也看看太平洋另一边的人怎么喝。</p>")
+    return ('<section class="tea-talk"><h2>%s</h2>%s%s<div class="talk-grid">%s</div>%s'
+            '<p><a class="more" href="talk.html">%s</a></p></section>'
+            % (bi("Tea Talk: join the conversation", "茶话：一起聊聊"), intro, talk_start_here(),
+               talk_cards(FEATURED), talk_note(),
+               bi("All %d Tea Talk topics →" % len(TEA_TALK), "查看全部 %d 个茶话 →" % len(TEA_TALK))))
+
+
+def tea_talk_page():
+    intro = two("<p>Open questions about how the world drinks tea. Every topic is bilingual; reply in English or Chinese.</p>",
+                "<p>关于世界各地怎么喝茶的开放话题。每个话题都是中英双语，用中文或英文回复都可以。</p>")
+    return (intro + talk_start_here() + '<div class="talk-grid">%s</div>' % talk_cards() + talk_note()
+            + '<p><a class="more" href="%s" target="_blank" rel="noopener">%s</a></p>'
+            % (TALK_URL, bi("Open Tea Talk on GitHub →", "去 GitHub 上的茶话讨论区 →")))
 
 
 # ---------------------------------------------------------------- layout
@@ -365,6 +391,7 @@ def tea_talk_section():
 NAV = [
     ("index.html", "Home", "首页"),
     ("journal.html", "Research Journal", "研究日志"),
+    ("talk.html", "Tea Talk", "茶话"),
     ("markets.html", "Global Markets", "全球市场"),
     ("roadmap.html", "Roadmap", "路线图"),
     ("guestbook.html", "Guestbook", "留言墙"),
@@ -479,6 +506,7 @@ def build():
     pages["markets.html"] = ("Global Markets", "全球市场",
                              intro + "\n".join(render_entry(e) for e in markets))
 
+    pages["talk.html"] = ("Tea Talk", "茶话", tea_talk_page())
     pages["roadmap.html"] = ("Roadmap", "路线图", two(md(roadmap["en"]), md(roadmap["zh"])))
     pages["about.html"] = ("About", "关于", two(md(about["en"]), md(about["zh"])))
     if not MIRROR:
